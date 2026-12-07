@@ -137,3 +137,23 @@ test('the catalog command lists tools for toolgen and refuses a coder task', () 
   const no = spawnSync(process.execPath, [cli, 'catalog', '--task', 'task_coder'], { env, encoding: 'utf8' });
   assert.equal(no.status, 1);
 });
+
+test('a grant lasts 2 hours, then stops working and the housekeeper removes it', () => {
+  const { store } = approved();
+  const grant = path.join(store, 'grants', 'task_coder.json');
+  const g = JSON.parse(fs.readFileSync(grant, 'utf8'));
+  assert.equal(Date.parse(g.expires_at) - Date.parse(g.minted_at), 2 * 60 * 60 * 1000);
+  assert.equal(ts.sweep(store, Date.parse(g.expires_at) - 1), 0);
+  assert.equal(ts.sweep(store, Date.parse(g.expires_at) + 1), 2);
+  assert.equal(fs.existsSync(grant), false);
+  assert.deepEqual(ts.list(store, 'task_coder'), []);
+});
+
+test('an expired grant can be minted again, and a grant without expires_at is dead', () => {
+  const { store } = approved();
+  const grant = path.join(store, 'grants', 'task_coder.json');
+  fs.writeFileSync(grant, JSON.stringify({ task: 'task_coder', worker: 'coder' }));
+  assert.deepEqual(ts.list(store, 'task_coder'), []);
+  ts.mint(store, 'task_coder', 'research');
+  assert.equal(JSON.parse(fs.readFileSync(grant, 'utf8')).worker, 'research');
+});

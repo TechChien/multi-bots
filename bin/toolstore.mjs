@@ -117,22 +117,52 @@ export function retire(store, name) {
   mutate(store, name, (t) => { t.status = 'retired'; }, `retire ${name}`);
 }
 
-export function mint(store, task, worker) {
+export const GRANT_TTL_MS = 2 * 60 * 60 * 1000;
+
+// A grant with no readable expires_at (including files from before expiry existed) counts as expired.
+function readGrant(f, now) {
+  if (!fs.existsSync(f)) return null;
+  try {
+    const g = JSON.parse(fs.readFileSync(f, 'utf8'));
+    return Date.parse(g.expires_at) > now ? g : null;
+  } catch {
+    return null;
+  }
+}
+
+export function mint(store, task, worker, now = Date.now()) {
   if (!TASK.test(task) || !WORKER.test(worker)) throw new Error('bad task or worker');
   const f = path.join(store, 'grants', `${task}.json`);
-  if (fs.existsSync(f)) {
-    if (JSON.parse(fs.readFileSync(f, 'utf8')).worker !== worker) throw new Error('task already granted to another worker');
+  const live = readGrant(f, now);
+  if (live) {
+    if (live.worker !== worker) throw new Error('task already granted to another worker');
     return;
   }
   fs.mkdirSync(path.dirname(f), { recursive: true });
-  fs.writeFileSync(f, JSON.stringify({ task, worker, minted_at: new Date().toISOString() }));
+  fs.writeFileSync(f, JSON.stringify({
+    task, worker, minted_at: new Date(now).toISOString(), expires_at: new Date(now + GRANT_TTL_MS).toISOString(),
+  }));
   audit(store, `mint task=${task} worker=${worker}`);
+}
+
+// Housekeeper: delete expired or unreadable grant files. Returns how many were removed.
+export function sweep(store, now = Date.now()) {
+  const dir = path.join(store, 'grants');
+  if (!fs.existsSync(dir)) return 0;
+  let removed = 0;
+  for (const name of fs.readdirSync(dir)) {
+    const f = path.join(dir, name);
+    if (!name.endsWith('.json') || readGrant(f, now)) continue;
+    fs.rmSync(f, { force: true });
+    removed++;
+  }
+  if (removed) audit(store, `sweep removed=${removed} expired grants`);
+  return removed;
 }
 
 function workerOf(store, task) {
   if (!TASK.test(task ?? '')) return null;
-  const f = path.join(store, 'grants', `${task}.json`);
-  return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).worker : null;
+  return readGrant(path.join(store, 'grants', `${task}.json`), Date.now())?.worker ?? null;
 }
 
 export function list(store, task) {

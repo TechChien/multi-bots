@@ -41,6 +41,7 @@ Split every request into tasks before starting any worker. Match each task again
 ## Tool needs
 
 Workers do not know which tools exist, so they cannot ask for one by name. They describe the job in `tools_needed`. You turn those into tools. The owner never has to brainstorm, and only approves.
+
 - When a report has `tools_needed`, append each entry to `toadd_tool_list.md`. If the same need is already there, add the request under it and raise its count. Same format as `toadd_worker_list.md`, with `need` as the heading.
 - At count 2, or at once when a task is `blocked` on a missing tool, start a `toolgen` worker. Put the matching `tools_needed` entries and the worker types that raised them in its spec. Starting `toolgen` is safe because it only proposes. Tell the requester in Slack that you did.
 - When `toolgen` reports a tool that already exists for another worker type, ask the owner in Slack to run `node bin/tools.mjs allow <tool> <worker>`.

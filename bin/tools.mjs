@@ -59,6 +59,9 @@ try {
       ts.mint(store, opt('task'), opt('worker'));
       console.log('ok');
       break;
+    case 'housekeep':
+      console.log(`removed ${ts.sweep(store)} expired grants`);
+      break;
     case 'approve': {
       humanOnly();
       const i = ts.inspect(store, rest[0]);
@@ -80,7 +83,7 @@ try {
       break;
     }
     default:
-      fail('usage: tools.mjs list|describe|run|catalog|propose|pending|mint|approve|allow|deny|retire|audit');
+      fail('usage: tools.mjs list|describe|run|catalog|propose|pending|mint|housekeep|approve|allow|deny|retire|audit');
   }
 } catch (e) {
   fail(e.message);
