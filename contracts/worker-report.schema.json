@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkerReport",
+  "type": "object",
+  "required": ["status", "summary", "artifacts", "open_questions"],
+  "additionalProperties": false,
+  "properties": {
+    "status": { "enum": ["succeeded", "failed", "blocked"] },
+    "summary": { "type": "string" },
+    "artifacts": { "type": "array", "items": { "type": "string" } },
+    "open_questions": { "type": "array", "items": { "type": "string" } }
+  }
+}
