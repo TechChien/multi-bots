@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.multi-bots-toolstore/**)",
+      "Edit(~/.multi-bots-toolstore/**)",
+      "Write(~/.multi-bots-toolstore/**)"
+    ]
+  }
+}

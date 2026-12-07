@@ -1,0 +1,6 @@
+{
+  "name": "multi-bots",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test test/toolstore.test.mjs" }
+}
