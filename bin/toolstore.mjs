@@ -78,6 +78,12 @@ export function pending(store) {
     .map(([name, t]) => ({ name, workers: t.allowed_workers, hash: dirHash(toolDir(store, name)) }));
 }
 
+// Tools must behave the same in any terminal: no inherited colour settings.
+const plainEnv = () => {
+  const { FORCE_COLOR, NODE_DISABLE_COLORS, ...rest } = process.env;
+  return { ...rest, NO_COLOR: '1' };
+};
+
 export function approve(store, name, confirm) {
   const reg = readReg(store);
   const t = reg.tools[name];
@@ -85,7 +91,7 @@ export function approve(store, name, confirm) {
   const dir = toolDir(store, name);
   const before = dirHash(dir);
   if (confirm !== before.slice(0, 8)) throw new Error('confirmation does not match the tool hash');
-  const r = spawnSync(process.execPath, ['test.mjs'], { cwd: dir, encoding: 'utf8', timeout: 30000 });
+  const r = spawnSync(process.execPath, ['test.mjs'], { cwd: dir, encoding: 'utf8', timeout: 30000, env: plainEnv() });
   if (r.status !== 0) throw new Error(`tool test failed\n${(r.stdout + r.stderr).slice(-2000)}`);
   if (dirHash(dir) !== before) throw new Error('tool files changed while testing');
   t.status = 'approved';
@@ -195,7 +201,7 @@ export function run(store, name, task, args) {
   const u = usable(store, name, task);
   if (!u.t) { audit(store, `denied run ${name} task=${task} reason=${u.reason}`); return { code: 1, error: DENIED }; }
   audit(store, `run ${name} task=${task}`);
-  const r = spawnSync(process.execPath, [path.join(u.dir, 'index.mjs'), ...args], { stdio: 'inherit' });
+  const r = spawnSync(process.execPath, [path.join(u.dir, 'index.mjs'), ...args], { stdio: 'inherit', env: plainEnv() });
   return { code: r.status ?? 1 };
 }
 
