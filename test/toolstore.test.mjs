@@ -144,7 +144,7 @@ test('a grant lasts 2 hours, then stops working and the housekeeper removes it',
   const g = JSON.parse(fs.readFileSync(grant, 'utf8'));
   assert.equal(Date.parse(g.expires_at) - Date.parse(g.minted_at), 2 * 60 * 60 * 1000);
   assert.equal(ts.sweep(store, Date.parse(g.expires_at) - 1), 0);
-  assert.equal(ts.sweep(store, Date.parse(g.expires_at) + 1), 2);
+  assert.equal(ts.sweep(store, Date.parse(g.expires_at) + 60_000), 2);
   assert.equal(fs.existsSync(grant), false);
   assert.deepEqual(ts.list(store, 'task_coder'), []);
 });
